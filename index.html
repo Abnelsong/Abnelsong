@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Era do Vidro - Catálogo Interativo</title>
+    
+    <style>
+        /* --- 1. DEFINIÇÃO DAS CORES (VARIÁVEIS) --- */
+        :root {
+            /* Cores padrão (Modo Escuro) */
+            --bg-color: #0B192C;
+            --bg-gradient: radial-gradient(circle at center, #182a45 0%, #081221 80%);
+            --text-main: #F0F8FF;
+            --text-secondary: #9DB2C6;
+            --primary-gold: #aabfeb;
+            
+            /* Vidro no Modo Escuro */
+            --glass-bg: rgba(173, 216, 230, 0.05);
+            --glass-border: rgba(173, 216, 230, 0.15);
+            
+            /* Detalhes do Toggle */
+            --toggle-bg:#182a45;
+            --toggle-circle: #fff;
+        }
+
+        /* Cores do Modo Claro */
+        body.light-mode {
+            --bg-color: #E8F4FA;
+            --bg-gradient: radial-gradient(circle at center, #c9e4f1 80%, #c8e1ed 80%);
+            --text-main: #0D1B2A;
+            --text-secondary: #4A6583;
+            --primary-gold: #132853; 
+            
+            /* Vidro no Modo Claro (Fumê) */
+            --glass-bg: rgba(11, 25, 44, 0.05);
+            --glass-border: rgba(11, 25, 44, 0.1);
+
+            --toggle-bg: #9DB2C6;
+            --toggle-circle: #fff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            overflow: hidden; 
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        /* --- Header --- */
+        header {
+            position: fixed; top: 0; width: 100%; padding: 1.5rem 5%;
+            display: flex; justify-content: space-between; align-items: center; z-index: 1000;
+            background: var(--glass-bg); 
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            transition: all 0.5s ease;
+        }
+        .brand { font-size: 1.5rem; font-weight: 700; color: var(--primary-gold); text-transform: uppercase; cursor: pointer; letter-spacing: 2px;}
+        
+        .header-right { display: flex; align-items: center; gap: 2rem; }
+
+        nav ul { display: flex; list-style: none; gap: 2rem; }
+        nav a { color: var(--text-main); text-decoration: none; font-weight: 500; transition: color 0.3s; cursor: pointer; }
+        nav a:hover, nav a.active { color: var(--primary-gold); }
+
+        /* Botão Toggle (Sol/Lua) */
+        .theme-switch {
+            position: relative; width: 50px; height: 26px; background: var(--toggle-bg);
+            border-radius: 50px; cursor: pointer; display: flex; align-items: center; padding: 3px; transition: 0.3s;
+        }
+        .theme-switch .circle {
+            width: 20px; height: 20px; background: var(--toggle-circle); border-radius: 50%;
+            transition: 0.3s; transform: translateX(0); display: flex; align-items: center; justify-content: center; font-size: 12px;
+        }
+        .theme-switch .circle::before { content: '🌙'; font-size: 10px; }
+        body.light-mode .theme-switch .circle { transform: translateX(24px); background: var(--primary-gold); }
+        body.light-mode .theme-switch .circle::before { content: '☀️'; color: #fff; }
+
+        /* --- Page Container --- */
+        .app-container { width: 100vw; height: 100vh; position: relative; }
+
+        section.page {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            padding-top: 80px; opacity: 0; pointer-events: none;
+            transition: opacity 0.6s ease; display: flex; flex-direction: column;
+        }
+        section.page.active { opacity: 1; pointer-events: auto; }
+
+        /* --- HOME --- */
+        .hero {
+            align-items: center; justify-content: center;
+            background: var(--bg-gradient);
+            perspective: 1000px;
+        }
+        .hero-content { text-align: center; z-index: 2; }
+        .logo-container {
+            width: 350px; height: 350px; margin: 0 auto 2rem;
+            transform-style: preserve-3d; transition: transform 0.1s ease-out;
+        }
+        .logo-img { 
+            width: 100%; height: 100%; object-fit: cover; 
+            filter: drop-shadow(0 0 30px rgba(140, 186, 239, 0.3));
+            border-radius: 50%; /* Mantém a logo redonda */
+            overflow: hidden;
+        }
+        
+        .hero h1 { color: var(--text-main); font-size: 3rem; margin-bottom: 0.5rem; transition: color 0.5s; }
+        .hero p { color: var(--text-secondary); margin-bottom: 2rem; transition: color 0.5s; }
+        
+        .texto-menor {
+            font-size: 0.8rem; /* Controla o tamanho. 1rem é o padrão, 0.8rem é menorzinho */
+            color: var(--text-secondary); /* Usa a cor secundária da nossa paleta */
+            margin-top: 15px; /* Dá um respiro/espaço entre o botão e o texto */
+            font-weight: 300; /* Deixa a fonte um pouco mais fina e elegante (opcional) */
+            transition: color 0.5s;
+        }
+
+        /* --- CATALOG (Com Setas e Cantos Redondos) --- */
+        .catalog-container {
+            flex: 1; display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+            background: var(--bg-gradient); position: relative;
+        }
+        .catalog-title { text-align: center; font-size: 2rem; color: var(--primary-gold); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 3px; }
+        
+        /* Botões de Navegação (Setas) */
+        .nav-btn {
+            position: absolute; top: 55%; transform: translateY(-50%);
+            width: 50px; height: 50px; border-radius: 50%;
+            background: rgba(212, 175, 55, 0.1); border: 1px solid var(--primary-gold);
+            color: var(--primary-gold); font-size: 1.5rem;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 100; transition: 0.3s;
+            backdrop-filter: blur(5px);
+        }
+        .nav-btn:hover { background: var(--primary-gold); color: #000; box-shadow: 0 0 15px rgba(212,175,55,0.4); }
+        .prev-btn { left: 2%; }
+        .next-btn { right: 2%; }
+
+        .scroll-gallery {
+            display: flex; gap: 4rem; overflow-x: auto; overflow-y: hidden;
+            padding: 2rem 5% 4rem 5%; 
+            scroll-snap-type: x mandatory; 
+            scroll-behavior: smooth;
+            height: 65vh; align-items: center; 
+            scrollbar-width: none; 
+        }
+        .scroll-gallery::-webkit-scrollbar { display: none; }
+
+        /* Cards */
+        .glass-card {
+            flex: 0 0 300px; 
+            height: 450px; 
+            position: relative; 
+            scroll-snap-align: center;
+            border-radius: 25px; /* Arredonda o esqueleto do card */
+            transition: transform 0.4s ease; 
+            /* Removi o 'preserve-3d' que estava atrapalhando o corte redondo */
+            cursor: pointer;
+            background: #000; /* Garante fundo preto nos cantos se a imagem falhar */
+        }
+        
+        .glass-card:hover { 
+            transform: translateY(-10px) scale(1.02); 
+            z-index: 10; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); /* Sombra extra no hover */
+        }
+
+        .card-inner {
+            width: 100%; 
+            height: 100%; 
+            position: relative; 
+            /*Forçar o corte do que vaza */
+            overflow: hidden; 
+            border-radius: 25px; 
+            border: 1px solid var(--glass-border); 
+        }
+
+        .card-inner img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            transition: transform 0.5s; 
+            opacity: 0.8; 
+            border-radius: 30px; /* Força a imagem a ser redonda também */
+            display: block; /* Remove espaços fantasmas */
+        }
+        
+        .glass-card:hover .card-inner img { 
+            transform: scale(1.1); 
+            opacity: 1; 
+        }
+
+        .card-info {
+            position: absolute; 
+            bottom: 0; 
+            left: 0; 
+            width: 100%; 
+            padding: 1.5rem;
+            background: linear-gradient(to top, rgba(0,0,0,0.95), transparent);
+            color: #fff; 
+            transform: translateY(20px); 
+            opacity: 0; 
+            transition: 0.3s;
+            /* Garante que o texto acompanhe o arredondamento de baixo */
+            border-bottom-left-radius: 25px;
+            border-bottom-right-radius: 25px;
+        }
+        
+        .glass-card:hover .card-info { 
+            transform: translateY(0); 
+            opacity: 1; 
+        }
+
+        /* Ajuste no Reflexo para acompanhar a curva */
+        .reflection {
+            position: absolute; top: 100%; left: 0; width: 100%; height: 60px;
+            transform: scaleY(-1); opacity: 0.3; pointer-events: none; margin-top: 5px;
+            mask-image: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            border-radius: 25px; /* Reflexo redondo também */
+        }
+
+        /* Botão CTA */
+        .btn { display: inline-block; padding: 1rem 2.5rem; border: 2px solid var(--primary-gold); color: var(--primary-gold); text-decoration: none; border-radius: 50px; transition: 0.3s; margin-top: 2rem;}
+        .btn:hover { background: var(--primary-gold); color: #fff; }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 2000;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .lightbox.active { opacity: 1; pointer-events: auto; }
+        
+        /* MUDANÇA AQUI: Arredondar também a imagem quando aberta no zoom */
+        .lightbox img { 
+            max-height: 90vh; max-width: 90vw; 
+            border: 2px solid var(--primary-gold); 
+            box-shadow: 0 0 50px rgba(212,175,55,0.2);
+            border-radius: 20px; 
+        }
+        .close-lb { position: absolute; top: 20px; right: 30px; color: #fff; font-size: 40px; cursor: pointer; }
+        
+        /* 1. O container do botão (Arredondado mas não círculo perfeito) */
+        .whatsapp-float-oficial {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            bottom: 30px; /* Distância da parte de baixo */
+            right: 30px;  /* Distância da direita */
+            
+            /* Cor verde oficial do WhatsApp */
+            background-color: #25d366; 
+            color: #FFF;
+            
+            /* Deixa os cantos arredondados, mas o ícone de dentro dá o formato final */
+            border-radius: 50px; 
+            
+            text-align: center;
+            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+            text-decoration: none; /* Remove sublinhado se houver */
+        }
+
+        /* Efeito de hover profissional: escurece um pouco e sobe */
+        .whatsapp-float-oficial:hover {
+            transform: translateY(-5px); 
+            background-color: #1ebe57; /* Um verde um pouco mais escuro ao passar o mouse */
+        }
+
+        /* 2. Estilo do Ícone que vem do FontAwesome */
+        .whatsapp-icon-oficial {
+            font-size: 38px; /* Controla o tamanho do ícone oficial dentro do botão */
+            margin-top: 2px;  /* Leve ajuste de alinhamento vertical */
+        }
+
+        /* Responsividade para celulares: o botão fica um pouco menor */
+        @media screen and (max-width: 767px) {
+            .whatsapp-float-oficial {
+                width: 50px;
+                height: 50px;
+                bottom: 20px;
+                right: 20px;
+            }
+            .whatsapp-icon-oficial {
+                font-size: 30px;
+            }
+        }
+
+        /* --- BOTÃO FLUTUANTE DO INSTAGRAM --- */
+        
+        .instagram-float-oficial {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            
+            /* A MÁGICA ACONTECE AQUI: */
+            bottom: 105px; /* 30px (distância da tela) + 60px (tamanho do whats) + 15px (espaço entre eles) */
+            right: 30px;   /* Mudamos de 'left' para 'right' para alinhar com o Whats */
+            
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #e14fcb 75%, #b016a8 100%);
+            color: #FFF;
+            border-radius: 50px; 
+            text-align: center;
+            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            text-decoration: none;
+        }
+
+        .instagram-float-oficial:hover {
+            transform: translateY(-5px); 
+            box-shadow: 0px 6px 20px rgba(220, 39, 67, 0.5); 
+        }
+
+        .instagram-icon-oficial {
+            font-size: 38px; 
+            margin-top: 1px; 
+        }
+
+        /* Ajuste matemático para a versão de celular */
+        @media screen and (max-width: 767px) {
+            .instagram-float-oficial {
+                width: 50px;
+                height: 50px;
+                /* 20px (distância tela) + 50px (tamanho whats) + 15px (espaço) */
+                bottom: 85px; 
+                right: 20px; /* Alinha na direita no mobile também */
+            }
+            .instagram-icon-oficial {
+                font-size: 30px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand" onclick="switchPage('home')">A Era do Vidro</div>
+        
+        <div class="header-right">
+            <nav>
+                <ul>
+                    <li><a href="#" onclick="switchPage('home')" id="nav-home" class="active">Início</a></li>
+                    <li><a href="#" onclick="switchPage('catalog')" id="nav-catalog">Catálogo</a></li>
+                </ul>
+            </nav>
+            <div class="theme-switch" onclick="toggleTheme()">
+                <div class="circle"></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-container">
+        
+        <section id="home" class="page active hero">
+            <div class="hero-content">
+                <div class="logo-container" id="tilt-element">
+                    <img src="imagens/logo_AEV.jpeg" alt="A Era do Vidro logo" class="logo-img">
+                </div>
+                <h1>A ERA DO VIDRO</h1>
+                <a href="#" onclick="switchPage('catalog')" class="btn">Abrir Catálogo</a>
+                <p class = "texto-menor">Desde 2013 deixando sua casa mais Bonita</p>
+                <p class = "texto-menor">Developed by Abner Monteiro</p>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+                <a href="https://wa.me/5511963070592?text=Olá,%20vim%20pelo%20site%20e%20gostaria%20de%20fazer%20um%20orçamento%20de" 
+                    class="whatsapp-float-oficial" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    title="Fale conosco pelo WhatsApp Oficial">
+                        
+                    <i class="fab fa-whatsapp whatsapp-icon-oficial"></i>
+                </a>
+                <a href="https://www.instagram.com/aeradovidro/" 
+                    class="instagram-float-oficial" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    title="Siga-nos no Instagram">
+                        
+                    <i class="fab fa-instagram instagram-icon-oficial"></i>
+                </a>
+            </div>
+        </section>
+
+        <section id="catalog" class="page">
+            <div class="catalog-container">
+                <h2 class="catalog-title">Nossas Obras</h2>
+                
+                <button class="nav-btn prev-btn" onclick="slide('left')">&#10094;</button>
+                <button class="nav-btn next-btn" onclick="slide('right')">&#10095;</button>
+
+                <div class="scroll-gallery" id="scroll-gallery"></div>
+            </div>
+        </section>
+
+    </div>
+
+    <div class="lightbox" id="lightbox">
+        <span class="close-lb" onclick="closeLightbox()">&times;</span>
+        <img src="" id="lb-img" alt="">
+    </div>
+
+    <script>
+    
+        // --- 1. Dados dos Projetos --
+        const projects = [
+            { title: "Espelho Ambient", type: "Produzido com alta qualidade em diversas cores e formas", img: "imagens/espelho_de_led.jpeg", link: "" },
+            { title: "Parede Espelhada", type: "O ideal para amplificar o tamanho do ambiente", img: "imagens/parede_espelhada.jpeg", link: "" },
+            { title: "Sgurity Glass", type: "Guarda-Corpo feito em vidro temperado de 10mm", img: "imagens/guarda-corpo.jpeg", link: "" },
+            { title: "Skylight", type: "Telhado em vidro e Temperado de alta resistência e calafetação", img: "imagens/skylight.jpeg", link: "" },
+            { title: "Toillet Box", type: "Box premium em vidro temperado com película de segurança", img: "imagens/box.jpeg", link: "https://www.instagram.com/p/DVsD2TSDf6B/?utm_source=ig_web_copy_link&igsh=MzRlODBiNWFlZA==" },
+            { title: "Varanda Paisagem", type: "Com a tecnologia que converge paisagem e privacidade", img: "imagens/sacada.jpeg", link: "" },
+            { title: "Cobertura em vidro Temperado", type: "Para a ambientalização social em locais expostos ao clima", img: "imagens/cobertura_em_vidro.jpeg", link: "" },
+        ];
+
+        // --- 2. Renderizar Galeria ---
+        const gallery = document.querySelector('.scroll-gallery');
+        gallery.innerHTML = '';
+
+        projects.forEach(project => {
+            const card = document.createElement('div');
+            card.className = 'glass-card';
+            
+            // MUDANÇA AQUI: Trocamos o openLightbox pelo window.open
+            card.innerHTML = `
+                <div class="card-inner" onclick="window.open('${project.link}', '_blank')">
+                    <img src="${project.img}" alt="${project.title}">
+                    <div class="card-info">
+                        <h3>${project.title}</h3>
+                        <p>${project.type}</p>
+                    </div>
+                </div>
+                <div class="reflection" style="
+                    background: url(${project.img}) bottom center/cover no-repeat;">
+                </div>
+            `;
+            gallery.appendChild(card);
+        });
+
+        // --- 3. Lógica das Setas de Navegação ---
+        function slide(direction) {
+            const scrollAmount = 350; 
+            
+            if (direction === 'left') {
+                gallery.scrollLeft -= scrollAmount;
+            } else {
+                gallery.scrollLeft += scrollAmount;
+            }
+        }
+
+        // --- 4. Toggle Tema ---
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle('light-mode');
+            if (body.classList.contains('light-mode')) {
+                localStorage.setItem('theme', 'light');
+            } else {
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+            }
+        }
+        loadTheme();
+
+        // --- 5. Navegação SPA ---
+        window.switchPage = function(pageId) {
+            document.querySelectorAll('.page').forEach(p => { p.style.opacity = '0'; p.style.pointerEvents = 'none'; });
+            const selected = document.getElementById(pageId);
+            if(selected) { selected.style.opacity = '1'; selected.style.pointerEvents = 'auto'; }
+            
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+            if(pageId === 'home') document.getElementById('nav-home').classList.add('active');
+            if(pageId === 'catalog') document.getElementById('nav-catalog').classList.add('active');
+        }
+
+        // --- 6. Lightbox & Tilt ---
+        function openLightbox(src) { document.getElementById('lb-img').src = src; document.getElementById('lightbox').classList.add('active'); }
+        function closeLightbox() { document.getElementById('lightbox').classList.remove('active'); }
+
+        const hero = document.getElementById('home');
+        const tilt = document.getElementById('tilt-element');
+        if(hero && tilt) {
+            hero.addEventListener('mousemove', (e) => {
+                const x = ((e.clientY / window.innerHeight) - 0.5) * -20;
+                const y = ((e.clientX / window.innerWidth) - 0.5) * 20;
+                tilt.style.transform = `perspective(1000px) rotateX(${x}deg) rotateY(${y}deg) scale3d(1.05, 1.05, 1.05)`;
+            });
+            hero.addEventListener('mouseleave', () => tilt.style.transform = `perspective(1000px) scale3d(1, 1, 1)`);
+        }
+    </script>
+</body>
+</html>
